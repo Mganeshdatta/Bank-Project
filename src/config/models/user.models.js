@@ -32,7 +32,7 @@ const userSchema = new mongoose.Schema({
         require: [true, "Enter the FullName"],
         trim: true
     },
-    refreshtoken : {
+    refreshToken : {
         type: String
     }
 }, {
@@ -72,7 +72,7 @@ userSchema.methods.createRefreshToken = function(){
 }
 
 userSchema.methods.checkToken = async function(token){
-    return await jwt.compare(token,process.env.REFRESH_SECRET_KEY)
+    return await jwt.verify(token,process.env.REFRESH_SECRET_KEY)
 }
 
 

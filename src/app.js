@@ -9,6 +9,6 @@ app.use(cookieParser())
 
 import { userRouter } from "./config/routes/user.routes.js"
 
-app.use('/user',userRouter);
+app.use('/api/user',userRouter);
 
 export {app}

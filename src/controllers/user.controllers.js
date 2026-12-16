@@ -1,6 +1,9 @@
 import { User } from '../models/user.models.js';
 import  cookieParser  from 'cookie-parser';
 import { sendRegistrationEmail } from '../services/email.services.js'
+import { TokenBlackList } from '../models/tokenBlackList.model.js';
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt"
 
 const userCreation = async (req,res) => {
     const {username,email,password,phonenumber,fullname} = req.body;
@@ -58,7 +61,8 @@ const userLogin = async (req,res) => {
     }
     }
 
-    const check = await user.isPasswordCorrect(userDetails.password,user.password);
+    const check = await bcrypt.compare(userDetails.password,user.password)
+
 
     if(!check){
         return res.json({
@@ -86,19 +90,16 @@ const userLogin = async (req,res) => {
 }
 
 const userLogout = async (req,res)=> {
-    const cookieDetails = req.cookies.userDetails;
+    const cookieDetails = req.cookies.userDetails || req.headers.authorization?.split(" ")[1];
     if(!cookieDetails){
         return res.json({
             "message": "You are not logged in"
         })
     } 
-    const user = await User.findOne({username:cookieDetails.username});
-    if(!user){
-        return res.json({
-            "message": "User not found"
-        })
-    }
-    const checkToken = user.checkToken(cookieDetails.refreshToken);
+
+    const token = cookieDetails.refreshToken;
+    
+    const checkToken = await jwt.verify(token,process.env.REFRESH_SECRET_KEY);
 
     if(!checkToken){
         return res.json({
@@ -106,8 +107,13 @@ const userLogout = async (req,res)=> {
         })
     }
 
+    res.clearCookie("userDetails")
+
+    await TokenBlackList.create({
+        token: token
+    })
     return res
-    .clearCookie("userDetails")
+    .status(200)
     .json({
         "message": "User logged out Successfully"
     })
@@ -164,4 +170,47 @@ const changePassword = async (req,res) => {
 
 }
 
-export { userCreation, userLogin, userLogout, changePassword }
+const generateToken = async (req,res) => {
+    const cookieDetails = req.cookies.userDetails;
+    if(!cookieDetails){
+        return res.json({
+            "message": "You are not logged in"
+        })
+    } 
+
+    const token = cookieDetails.refreshToken;
+
+    try {
+        const checkToken = await jwt.verify(token,process.env.REFRESH_SECRET_KEY);
+    
+        if(!checkToken){
+            return res.json({
+                "message": "Invalid refresh token"
+            })
+        }
+        
+        const user = await User.findOne({username: checkToken.username});
+        const accessToken = await user.createAccessToken()
+
+        res.cookie("userDetails",{
+            _id:cookieDetails._id,
+            username: cookieDetails.username,
+            accessToken,
+            refreshToken: cookieDetails.refreshToken
+        });
+
+        return res.status(201).json({
+            message: "Your tokens are refreshed"
+        })
+
+    } catch (error) {
+        return res.status(404).json({
+            message: "Please re-login"
+        })
+    }
+
+    return;
+
+}
+
+export { userCreation, userLogin, userLogout, changePassword, generateToken }

@@ -55,7 +55,7 @@ userSchema.pre("save",async function(){
 })
 
 userSchema.methods.isPasswordCorrect = async function(user_password,store_passsword){
-    return await bcrypt.compare(user_password,store_passsword);
+    return await bcrypt.compare(user_password,this.password);
 }
 
 userSchema.methods.createAccessToken = function(){

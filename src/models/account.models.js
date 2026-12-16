@@ -56,7 +56,7 @@ accountSchema.methods.getAccountBalance = async function() {
         {
             $project: {
                 _id:0,
-                balance: { $subtract : [ "$totalDebit", "$totalCredit"]}
+                balance: { $subtract : [ "$totalCredit", "$totalDebit"]}
             }
         }
     ])

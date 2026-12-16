@@ -112,4 +112,22 @@ Your Trusted Banking Partner
     await sendEmail(userEmail, subject, text, html);
 }
 
-export {sendRegistrationEmail}
+const sendTransactionEmail = async(userEmail,name,amount, toAccount) => {
+    const subject = 'Transaction Successful!';
+    const text = `Hello ${name},\n\nYour transaction of Rs.${amount} to account ${toAccount} was successful`
+    const html = `<p>Hello ${name},</p><p>Your transaction of Rs.${name} to account ${toAccount} was successful`
+
+    await sendEmail(userEmail,subject,text,html);
+
+}
+
+const sendTransactionFailureEmail = async(userEmail,name,amount, toAccount) => {
+    const subject = 'Transaction Failed!';
+    const text = `Hello ${name},\n\nYour transaction of Rs.${amount} to account ${toAccount} was Failed`
+    const html = `<p>Hello ${name},</p><p>Your transaction of Rs.${name} to account ${toAccount} was Failed`
+
+    await sendEmail(userEmail,subject,text,html);
+
+}
+
+export {sendRegistrationEmail,sendTransactionEmail,sendTransactionFailureEmail}

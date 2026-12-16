@@ -35,6 +35,7 @@ const userCreation = async (req,res) => {
 }
 
 const userLogin = async (req,res) => {
+
     const userDetails = req.body;
     const user = await User.findOne({
         $or : [
@@ -47,6 +48,16 @@ const userLogin = async (req,res) => {
             "message": "User Not Found"
         })
     }
+    const cookieDetails = req.cookies.userDetails;
+
+    if(cookieDetails){
+    if(userDetails.username === cookieDetails.username){
+        return res.json({
+            "message": "You are logged in"
+        })
+    }
+    }
+
     const check = await user.isPasswordCorrect(userDetails.password,user.password);
 
     if(!check){
@@ -95,22 +106,30 @@ const userLogout = async (req,res)=> {
         })
     }
 
-    return res.status(205)
+    return res
+    .clearCookie("userDetails")
     .json({
         "message": "User logged out Successfully"
     })
-    .clearCookie("userDetails")
 }
 
 const changePassword = async (req,res) => {
     const cookieDetails = req.cookies.userDetails;
     if(!cookieDetails){
-        return res.json({
+        return res.status(404).json({
             "message": "You are not logged in,Log in to change password"
         })
     } 
-
     const user = await User.findOne({username: cookieDetails.username});
+
+    const checkToken = user.checkToken(cookieDetails.refreshToken);
+
+    if(!checkToken){
+        return res.json({
+            "message": "Please re-login into your account"
+        })
+    }
+
 
     const passwordDetails = req.body;
 
